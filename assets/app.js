@@ -21,6 +21,7 @@
       eggGroups: '蛋组', weight: '体重', growth: '成长速度', expYield: '基础经验',
       baseStats: '种族值', evolutions: '进化链', noEvolution: '不会进化',
       levelUpMoves: '升级招式', tmMoves: 'TM / HM 兼容',
+      region: '地区',
       encounterLocations: '出没地点',
       encounterSpecies: '可遇到的宝可梦',
       noEncounter: '野外不可遇见（传说 / 团体战 / 特殊获取）',
@@ -59,6 +60,7 @@
       eggGroups: 'Egg groups', weight: 'Weight', growth: 'Growth rate', expYield: 'Base EXP',
       baseStats: 'Base stats', evolutions: 'Evolution', noEvolution: 'Does not evolve',
       levelUpMoves: 'Level-up moves', tmMoves: 'TM / HM compatibility',
+      region: 'Region',
       encounterLocations: 'Where to find',
       encounterSpecies: 'Wild encounters',
       noEncounter: 'Not available in the wild (legendary / raid / special)',
@@ -258,7 +260,8 @@
       ].join(' ').toLowerCase());
     }
     for (const l of DATA.locations) {
-      idx.locSearch.set(l.id, [l.name, l.nameZh, l.description || '', l.typeZh].join(' ').toLowerCase());
+      const reg = DATA.regions.find(r => r.id === l.region) || {};
+      idx.locSearch.set(l.id, [l.name, l.nameZh, l.description || '', l.typeZh, reg.name || '', reg.nameZh || ''].join(' ').toLowerCase());
     }
     for (const r of DATA.routes) {
       idx.routeSearch.set(r.id, [r.name, r.nameZh].join(' ').toLowerCase());
@@ -272,7 +275,7 @@
     if (!parts.length) return { view: 'pokedex' };
     const view = parts[0];
     const id = parts.slice(1).join('/');
-    if (['pokedex', 'moves', 'locations', 'about', 'pokemon', 'move', 'location'].includes(view)) {
+    if (['pokedex', 'moves', 'locations', 'map', 'about', 'pokemon', 'move', 'location'].includes(view)) {
       return { view, id };
     }
     return { view: 'pokedex' };
@@ -287,7 +290,7 @@
     }
     $$('[data-nav]').forEach(el => {
       const v = el.dataset.nav;
-      const on = v === view || (view === 'pokemon' && v === 'pokedex') || (view === 'move' && v === 'moves') || (view === 'location' && v === 'locations');
+      const on = v === view || (view === 'pokemon' && v === 'pokedex') || (view === 'move' && v === 'moves') || ((view === 'location' || view === 'map') && v === 'locations');
       el.classList.toggle('active', on);
     });
   }
@@ -306,7 +309,8 @@
       case 'move': html = viewMove(r.id); break;
       case 'moves': html = viewMoves(); break;
       case 'location': html = viewLocation(r.id); break;
-      case 'locations': html = viewLocations(); break;
+      case 'locations': html = viewLocations(r.id); break;
+      case 'map': html = viewMap(r.id); break;
       case 'about': html = viewAbout(); break;
       default: html = viewPokedex();
     }
@@ -330,13 +334,14 @@
       ${types.map(t => `<button class="chip type-chip ${selected === t ? 'active' : ''}" style="--tc:${typeInfo(t).color}" data-${attr}="${t}">${esc(isZh() ? typeInfo(t).zh : typeInfo(t).en)}<small>${esc(isZh() ? typeInfo(t).en : typeInfo(t).zh)}</small></button>`).join('')}
     </div>`;
   }
-  function pagerHead(title, en, sub) {
+  function pagerHead(title, en, sub, actions = '') {
     return `<div class="page-head">
       <div>
         <div class="eyebrow">${esc(en)}</div>
         <h1 class="page-title">${esc(title)}</h1>
         ${sub ? `<p class="page-sub">${esc(sub)}</p>` : ''}
       </div>
+      ${actions ? `<div class="page-actions">${actions}</div>` : ''}
     </div>`;
   }
   function backLink(href, label) {
@@ -491,8 +496,10 @@
 
     const encRows = s.encounters.map(e => {
       const r = idx.routeById.get(e.routeId);
+      const reg = regionById(e.region || 'kanto');
       return `<tr>
         <td><a href="#/location/${e.routeId}"><b>${esc(isZh() ? (r ? r.nameZh : e.routeId) : (r ? r.name : e.routeId))}</b>${enSub(isZh() && r ? r.name : (r ? r.nameZh : ''))}</a></td>
+        <td class="hide-sm">${esc(isZh() ? reg.nameZh : reg.name)}</td>
         <td class="num">${e.minLevel}–${e.maxLevel}</td>
         <td class="num hide-sm">${e.weight}</td>
         <td>
@@ -562,7 +569,7 @@
           <div class="panel">
             <div class="panel-head"><h2 class="section-title">${tx('encounterLocations')}${enSub('Where to find')}</h2><span class="count-note">${s.encounters.length}</span></div>
             ${s.encounters.length ? `<div class="table-wrap"><table class="data-table enc-table">
-              <thead><tr><th>${tx('route')}</th><th>${tx('level')}</th><th class="hide-sm">${tx('weight2')}</th><th>${tx('chance')}</th></tr></thead>
+              <thead><tr><th>${tx('route')}</th><th class="hide-sm">${tx('region') || '地区'}</th><th>${tx('level')}</th><th class="hide-sm">${tx('weight2')}</th><th>${tx('chance')}</th></tr></thead>
               <tbody>${encRows}</tbody></table></div>` : `<p class="page-sub" style="margin:0">${tx('noEncounter')}</p>`}
           </div>
         </div>
@@ -678,8 +685,35 @@
   }
 
   // ---------------- locations ----------------
-  function viewLocations() {
-    const list = DATA.locations.slice().sort((a, b) => (a.unlockOrder ?? 999) - (b.unlockOrder ?? 999));
+  function regionById(id) {
+    return DATA.regions.find(r => r.id === id) || DATA.regions[0];
+  }
+  function regionTabs(active, kind) {
+    return `<div class="chip-row region-tabs" role="group" aria-label="Region">${DATA.regions.map(r =>
+      `<a class="chip ${r.id === active ? 'active' : ''}" href="#/${kind}/${r.id}">${esc(isZh() ? r.nameZh : r.name)}<small>${esc(isZh() ? r.name : r.nameZh)}</small></a>`
+    ).join('')}</div>`;
+  }
+  function viewSwitch(active, regionId) {
+    return `<div class="view-toggle">
+      <a class="${active === 'locations' ? 'active' : ''}" href="#/locations/${regionId}">${isZh() ? '列表' : 'List'}</a>
+      <a class="${active === 'map' ? 'active' : ''}" href="#/map/${regionId}">${isZh() ? '地图' : 'Map'}</a>
+    </div>`;
+  }
+  function regionUnlockText(region) {
+    const u = region.unlock;
+    if (!u) return '';
+    if (u.championDefeatedIn) {
+      const prev = regionById(u.championDefeatedIn);
+      return isZh() ? `击败${prev.nameZh}冠军后解锁` : `Unlocked after defeating the ${prev.name} Champion`;
+    }
+    return '';
+  }
+
+  function viewLocations(regionId) {
+    const region = regionById(regionId);
+    state.locRegion = region.id;
+    const list = DATA.locations.filter(l => l.region === region.id)
+      .sort((a, b) => (a.unlockOrder ?? 999) - (b.unlockOrder ?? 999));
     const cards = list.map(l => {
       const route = idx.routeById.get(l.id);
       const n = route ? route.encounters.length : 0;
@@ -690,11 +724,83 @@
         <div class="loc-foot"><span>${n} ${tx('species')}</span><span>${l.connections.length} ${tx('connections')}</span></div>
       </a>`;
     }).join('');
+    const unlock = regionUnlockText(region);
     return `<section class="view">
-      ${pagerHead(isZh() ? '地点' : 'Locations', 'Locations', isZh()
-        ? `${DATA.meta.locationCount} 个地点 · ${DATA.meta.routeCount} 条野外路线`
-        : `${DATA.meta.locationCount} locations · ${DATA.meta.routeCount} wild routes`)}
-      <div class="loc-grid">${cards}</div>
+      ${pagerHead(isZh() ? `${region.nameZh}地点` : `${region.name} Locations`, `${region.name} Locations`,
+        isZh()
+          ? `${list.length} 个地点 · ${region.routeCount} 条野外路线${unlock ? ' · ' + unlock : ''}`
+          : `${list.length} locations · ${region.routeCount} wild routes${unlock ? ' · ' + unlock : ''}`,
+        viewSwitch('locations', region.id))}
+      <div class="toolbar">${regionTabs(region.id, 'locations')}<span class="count-note">${list.length} ${tx('result')}</span></div>
+      ${list.length ? `<div class="loc-grid">${cards}</div>` : `<div class="empty"><p>${tx('noResult')}</p></div>`}
+    </section>`;
+  }
+
+  function viewMap(regionId) {
+    const region = regionById(regionId);
+    state.locRegion = region.id;
+    const locs = DATA.locations.filter(l => l.region === region.id && l.position);
+    const xs = locs.map(l => l.position.x);
+    const ys = locs.map(l => l.position.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const PAD = 8;
+    const nx = (x) => PAD + (x - minX) / (maxX - minX || 1) * (100 - PAD * 2);
+    const ny = (y) => PAD + (y - minY) / (maxY - minY || 1) * (100 - PAD * 2);
+    const pos = new Map(locs.map(l => [l.id, { x: nx(l.position.x), y: ny(l.position.y) }]));
+    const seen = new Set();
+    const lines = [];
+    for (const l of locs) {
+      for (const c of l.connections) {
+        if (!pos.has(c)) continue;
+        const key = [l.id, c].sort().join('|');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const a = pos.get(l.id), b = pos.get(c);
+        lines.push(`<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" data-a="${l.id}" data-b="${c}"></line>`);
+      }
+    }
+    const rows = {};
+    for (const l of locs) {
+      const key = Math.round(l.position.y / 4);
+      (rows[key] || (rows[key] = [])).push(l);
+    }
+    const labelPos = new Map();
+    for (const arr of Object.values(rows)) {
+      arr.sort((a, b) => a.position.x - b.position.x);
+      arr.forEach((l, i) => labelPos.set(l.id, i % 2 ? 'up' : 'down'));
+    }
+    const nodes = locs.map(l => {
+      const p = pos.get(l.id);
+      const routeNum = /^route(\d+)$/.exec(l.id);
+      const kind = l.type === 'town' ? 'town' : l.type === 'raid' ? 'raid' : routeNum ? 'route' : 'other';
+      const label = routeNum ? '' : `<span class="map-label">${esc(isZh() ? l.nameZh : l.name)}${enSub(isZh() ? l.name : l.nameZh)}</span>`;
+      const dot = `<span class="map-dot"></span>`;
+      const side = p.x > 68 ? 'left' : 'right';
+      const vpos = routeNum ? 'down' : (labelPos.get(l.id) || 'down');
+      return `<a class="map-node ${kind} ${side} label-${vpos}" href="#/location/${l.id}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%" data-id="${l.id}" title="${esc(l.nameZh + ' · ' + l.name)}" aria-label="${esc(l.nameZh + ' ' + l.name)}">${dot}${label}</a>`;
+    }).join('');
+    const ratio = (maxX - minX) / (maxY - minY || 1);
+    const unlock = regionUnlockText(region);
+    return `<section class="view">
+      ${pagerHead(isZh() ? `${region.nameZh}地图` : `${region.name} Map`, `${region.name} Map`,
+        isZh()
+          ? `${locs.length} 个地点 · 点击节点查看详情${unlock ? ' · ' + unlock : ''}`
+          : `${locs.length} locations · click a node${unlock ? ' · ' + unlock : ''}`,
+        viewSwitch('map', region.id))}
+      <div class="toolbar">${regionTabs(region.id, 'map')}<span class="count-note">${locs.length} ${tx('result')}</span></div>
+      <div class="map-frame">
+        <div class="map-canvas" style="aspect-ratio:${(maxX - minX).toFixed(2)}/${(maxY - minY).toFixed(2)}">
+          <svg class="map-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
+          ${nodes}
+        </div>
+      </div>
+      <div class="map-legend">
+        <span><i class="lg town"></i>${isZh() ? '城镇' : 'Town'}</span>
+        <span><i class="lg route"></i>${isZh() ? '道路' : 'Route'}</span>
+        <span><i class="lg other"></i>${isZh() ? '其他' : 'Other'}</span>
+        ${region.id === 'kanto' ? `<span><i class="lg raid"></i>${isZh() ? '团体战' : 'Raid'}</span>` : ''}
+      </div>
     </section>`;
   }
 
@@ -713,6 +819,10 @@
     }
     if (u.unlockBadges) parts.push(zh ? `${u.unlockBadges} 枚徽章` : `${u.unlockBadges} badges`);
     if (u.unlockChampionId) parts.push(zh ? `击败 ${u.unlockChampionId}` : `Defeat ${u.unlockChampionId}`);
+    if (u.championDefeatedIn) {
+      const prev = regionById(u.championDefeatedIn);
+      parts.push(zh ? `击败${prev.nameZh}冠军后` : `After defeating the ${prev.name} Champion`);
+    }
     return parts.length ? parts.join(' · ') : tx('noUnlock');
   }
 
@@ -733,12 +843,12 @@
     }).join('');
 
     return `<section class="view">
-      ${backLink('#/locations', tx('backLocations'))}
+      ${backLink('#/locations/' + l.region, tx('backLocations'))}
       <div class="detail-hero" style="--tc:var(--accent)">
         <div class="hero-main">
           <div class="eyebrow">${esc(l.typeZh)} · ${esc(l.type)}</div>
           <h1 class="hero-name">${esc(isZh() ? l.nameZh : l.name)}${enSub(isZh() ? l.name : l.nameZh)}</h1>
-          <div class="hero-meta"><span class="chip">${route ? route.encounters.length : 0} ${tx('species')}</span></div>
+          <div class="hero-meta"><span class="chip">${esc(isZh() ? regionById(l.region).nameZh : regionById(l.region).name)}<small>${esc(isZh() ? regionById(l.region).name : regionById(l.region).nameZh)}</small></span><span class="chip">${route ? route.encounters.length : 0} ${tx('species')}</span></div>
         </div>
         <div class="hero-side"></div>
       </div>
@@ -908,7 +1018,7 @@
           : (isZh() ? x.l.nameZh : x.l.name);
         const sub = x.kind === 'species' ? (isZh() ? x.s.name : x.s.nameZh)
           : x.kind === 'move' ? `${isZh() ? x.m.typeZh : x.m.type} · ${catZh(x.m.category)}`
-          : `${isZh() ? x.l.typeZh : x.l.type} · ${isZh() ? x.l.name : x.l.nameZh}`;
+          : `${isZh() ? regionById(x.l.region).nameZh : regionById(x.l.region).name} · ${isZh() ? x.l.typeZh : x.l.type}`;
         const badge = x.kind === 'species' ? dexNo(x.s.dex) : x.kind === 'move' ? (isZh() ? '招式' : 'MV') : (isZh() ? '地点' : 'LOC');
         const href = urlFor(x.kind, key);
         const idxn = i++;
@@ -978,6 +1088,21 @@
       }
     });
   }
+
+  // ---------------- map link highlight ----------------
+  document.addEventListener('mouseover', (e) => {
+    const n = e.target.closest('.map-node');
+    if (!n) return;
+    const id = n.dataset.id;
+    $$('.map-links line').forEach(line => {
+      line.classList.toggle('active', line.dataset.a === id || line.dataset.b === id);
+    });
+  });
+  document.addEventListener('mouseout', (e) => {
+    const n = e.target.closest('.map-node');
+    if (!n || n.contains(e.relatedTarget)) return;
+    $$('.map-links line').forEach(line => line.classList.remove('active'));
+  });
 
   // ---------------- events ----------------
   document.addEventListener('click', (e) => {
