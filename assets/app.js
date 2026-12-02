@@ -745,73 +745,13 @@
     return { pos, ratio: (maxX - minX) / (maxY - minY || 1) };
   }
 
-  function roundPolygon(d, r = 2.5) {
-    const nums = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-    const pts = [];
-    for (let i = 0; i + 1 < nums.length; i += 2) pts.push({ x: nums[i], y: nums[i + 1] });
-    if (pts.length < 3) return d;
-    if (pts[0].x === pts[pts.length - 1].x && pts[0].y === pts[pts.length - 1].y) pts.pop();
-    let out = '';
-    for (let i = 0; i < pts.length; i++) {
-      const p0 = pts[(i - 1 + pts.length) % pts.length];
-      const p1 = pts[i];
-      const p2 = pts[(i + 1) % pts.length];
-      const v1 = { x: p0.x - p1.x, y: p0.y - p1.y };
-      const v2 = { x: p2.x - p1.x, y: p2.y - p1.y };
-      const l1 = Math.hypot(v1.x, v1.y) || 1;
-      const l2 = Math.hypot(v2.x, v2.y) || 1;
-      const rr = Math.min(r, l1 / 2, l2 / 2);
-      const a = { x: p1.x + v1.x / l1 * rr, y: p1.y + v1.y / l1 * rr };
-      const b = { x: p1.x + v2.x / l2 * rr, y: p1.y + v2.y / l2 * rr };
-      out += (i === 0 ? `M ${a.x.toFixed(2)} ${a.y.toFixed(2)}` : `L ${a.x.toFixed(2)} ${a.y.toFixed(2)}`);
-      out += ` Q ${p1.x} ${p1.y} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
-    }
-    return out + ' Z';
-  }
-
-  const MAP_SHAPES = {
-    johto: {
-      land: [
-        'M 30 96 L 24 88 L 26 80 L 22 72 L 24 64 L 20 56 L 24 48 L 22 40 L 26 32 L 34 27 L 42 28 L 50 22 L 58 24 L 66 18 L 74 16 L 82 18 L 88 24 L 86 32 L 90 40 L 88 48 L 92 56 L 88 64 L 84 72 L 78 76 L 70 72 L 62 76 L 54 74 L 46 80 L 40 86 L 34 92 Z'
-      ],
-      islands: [
-        'M 14 62 L 18 58 L 23 61 L 25 67 L 20 70 L 14 69 Z',
-        'M 26 55 L 30 52 L 34 56 L 33 61 L 28 61 Z'
-      ],
-      details: [
-        '<path class="map-mountain" d="M 73 19 L 78 12 L 83 19 Z"/>',
-        '<path class="map-mountain" d="M 80 21 L 84 16 L 88 22 Z"/>',
-        '<ellipse class="map-lake" cx="72" cy="22" rx="4" ry="2.4"/>',
-        '<circle class="map-forest" cx="48" cy="74" r="4"/>',
-        '<circle class="map-forest" cx="54" cy="52" r="3"/>'
-      ]
-    },
-    hoenn: {
-      land: [
-        'M 12 86 L 8 74 L 12 64 L 8 52 L 12 44 L 10 34 L 16 26 L 26 20 L 36 22 L 44 30 L 52 26 L 60 30 L 68 26 L 76 30 L 84 28 L 92 34 L 90 44 L 94 52 L 90 60 L 84 64 L 78 58 L 70 60 L 64 58 L 58 62 L 52 66 L 46 64 L 40 70 L 34 76 L 26 80 L 18 84 Z'
-      ],
-      islands: [
-        'M 12 84 L 18 81 L 22 86 L 23 93 L 17 95 L 11 92 Z',
-        'M 82 37 L 88 35 L 92 40 L 93 47 L 87 49 Z',
-        'M 70 76 L 75 72 L 81 76 L 84 82 L 78 87 L 71 84 Z',
-        'M 84 82 L 90 79 L 94 84 L 94 90 L 88 92 Z'
-      ],
-      details: [
-        '<path class="map-mountain" d="M 46 36 L 51 27 L 57 36 Z"/>',
-        '<circle class="map-water" cx="23" cy="23" r="2.5"/>',
-        '<circle class="map-forest" cx="20" cy="52" r="3.5"/>',
-        '<path class="map-desert" d="M 30 40 L 38 38 L 40 46 L 32 48 Z"/>'
-      ]
-    }
-  };
-
   function placeLabels(locs, pos, ratio) {
     const W = 900;
     const H = 900 / (ratio || 1);
     const placed = [];
     const dirs = new Map();
     const items = locs
-      .filter(l => l.kind === 'town')
+      .filter(l => !/^route\d+$/.test(l.id))
       .sort((a, b) => pos.get(a.id).y - pos.get(b.id).y);
     for (const l of items) {
       const p = pos.get(l.id);
@@ -859,7 +799,7 @@
       const p = pos.get(l.id);
       const routeNum = /^route(\d+)$/.exec(l.id);
       const kind = l.kind === 'landmark' ? 'other' : (l.kind || (routeNum ? 'route' : 'other'));
-      const label = l.kind === 'town' ? `<span class="map-label">${esc(isZh() ? l.nameZh : l.name)}</span>` : '';
+      const label = routeNum ? '' : `<span class="map-label">${esc(isZh() ? l.nameZh : l.name)}</span>`;
       const dot = `<span class="map-dot">${routeNum ? routeNum[1] : ''}</span>`;
       const lp = labelPos.get(l.id) || { side: 'right', v: 'down' };
       const side = routeNum ? 'right' : lp.side;
@@ -876,12 +816,6 @@
       <div class="toolbar">${regionTabs(region.id, 'map')}<span class="count-note">${locs.length} ${tx('result')}</span></div>
       <div class="map-frame">
         <div class="map-canvas" style="aspect-ratio:${ratio.toFixed(2)}/1;width:min(900px, 100%, calc(74vh * ${ratio.toFixed(2)}))">
-          ${MAP_SHAPES[region.id] ? `<svg class="map-terrain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <rect x="0" y="0" width="100" height="100" class="map-sea"></rect>
-            ${(MAP_SHAPES[region.id].land || []).map(d => `<path class="map-land" d="${roundPolygon(d, 3)}"></path>`).join('')}
-            ${(MAP_SHAPES[region.id].islands || []).map(d => `<path class="map-island" d="${roundPolygon(d, 2)}"></path>`).join('')}
-            ${(MAP_SHAPES[region.id].details || []).join('')}
-          </svg>` : ''}
           <svg class="map-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
           ${nodes}
         </div>

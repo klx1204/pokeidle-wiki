@@ -1168,6 +1168,9 @@ button { cursor: pointer; }
   border-radius: 4px;
   border: 1px solid var(--line);
   overflow: hidden;
+  background-color: color-mix(in srgb, var(--panel-2) 38%, transparent);
+  background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 .map-terrain {
   position: absolute;
