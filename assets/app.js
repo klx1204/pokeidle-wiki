@@ -374,7 +374,10 @@
         ${typeButtons(state.dexType, 'dex-type')}
         <span class="toolbar-label" style="margin-left:8px">${tx('gen')}</span>
         <div class="chip-row" role="group" aria-label="${tx('gen')}">
-          ${['all', '1', '2', '3', '4', '5'].map(g => `<button class="chip ${state.dexGen === g ? 'active' : ''}" data-dex-gen="${g}">${g === 'all' ? tx('all') : (g === '4' ? 'IV' : g === '5' ? 'V' : g)}${g !== 'all' ? `<small>GEN</small>` : ''}</button>`).join('')}
+          ${['all', '1', '2', '3', '4', '5'].map(g => {
+            const roman = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' }[g];
+            return `<button class="chip ${state.dexGen === g ? 'active' : ''}" data-dex-gen="${g}" title="${g === 'all' ? tx('all') : 'Generation ' + roman}">${g === 'all' ? tx('all') : roman}${g !== 'all' ? `<small>GEN</small>` : ''}</button>`;
+          }).join('')}
         </div>
         <select class="select" id="dex-sort" aria-label="${tx('sort')}">
           <option value="dex" ${state.dexSort === 'dex' ? 'selected' : ''}>${tx('sortDex')}</option>
