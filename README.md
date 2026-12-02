@@ -4,7 +4,7 @@
 
 - 在线访问：<https://klx1204.github.io/pokeidle-wiki/>
 - 纯静态 HTML / CSS / JavaScript，无构建步骤、无图片、无第三方运行时依赖。
-- 数据来自 pokeidle.com 前端 bundle；中文译名来自 PokeAPI 官方简中名称。
+- 数据来自 pokeidle.com 前端 bundle；中文译名来自 PokeAPI 官方简中名称；中文招式说明来自 [pokemon-dataset-zh](https://github.com/42arch/pokemon-dataset-zh)（MIT，整理自神奇宝贝百科）。
 
 ## 功能
 

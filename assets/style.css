@@ -842,6 +842,7 @@ button { cursor: pointer; }
 .move-fact dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 17px; font-weight: 700; letter-spacing: -.03em; }
 .move-desc {
   margin: 14px 0 0;
+  white-space: pre-line;
   padding: 12px 14px;
   border-left: 2px solid var(--line-strong);
   color: var(--ink-2);
@@ -849,6 +850,7 @@ button { cursor: pointer; }
   line-height: 1.55;
 }
 .move-desc .en-sub { display: block; margin-top: 4px; letter-spacing: .01em; text-transform: none; font-size: 11px; }
+.move-desc.plain { border-left-color: var(--line); }
 
 .effect-badge {
   display: inline-flex;

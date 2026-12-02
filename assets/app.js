@@ -120,6 +120,11 @@
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const enSub = (s) => (isZh() && s ? `<span class="en-sub">${esc(s)}</span>` : '');
   const enSubRaw = (html) => (isZh() && html ? `<span class="en-sub">${html}</span>` : '');
+  const moveDesc = (m, plain = false) => {
+    const main = isZh() ? (m.descZh || m.shortDesc) : m.shortDesc;
+    const sub = isZh() && m.descZh ? m.shortDesc : '';
+    return main ? `<p class="move-desc${plain ? ' plain' : ''}">${esc(main)}${sub ? `<span class="en-sub">${esc(sub)}</span>` : ''}</p>` : '';
+  };
   const pad = (n) => String(n).padStart(3, '0');
   const dexNo = (n) => `#${pad(n)}`;
   const typeInfo = (t) => (DATA && DATA.types[t]) || { en: t, zh: t, color: '#999' };
@@ -242,7 +247,7 @@
     for (const m of DATA.moves) {
       idx.moveSearch.set(m.id, [
         m.name, m.nameZh, m.type, m.typeZh, m.category, catZh(m.category),
-        m.effectZh || '', m.shortDesc || '',
+        m.effectZh || '', m.descZh || '', m.shortDesc || '',
         m.power ? String(m.power) : '',
       ].join(' ').toLowerCase());
     }
@@ -638,7 +643,7 @@
           ${tmEntries.map(t => `<span class="chip">${t.label}<small>${t.kind === 'hm' ? '秘传机' : '招式机'}</small></span>`).join('')}
         </div>
         <div class="move-facts">${facts}</div>
-        ${m.shortDesc ? `<p class="move-desc">${esc(m.shortDesc)}</p>` : ''}
+        ${moveDesc(m)}
       </div>
 
       <div class="detail-layout">
@@ -651,7 +656,7 @@
               <div class="fact"><dt>TM / HM</dt><dd>${tmEntries.length ? tmEntries.map(t => t.label).join(' · ') : '—'}</dd></div>
               <div class="fact"><dt>${tx('effect')}</dt><dd>${esc(m.effectZh || tx('effectPlain'))}</dd></div>
             </div>
-            ${m.shortDesc ? `<p class="move-desc" style="border-left-color:var(--line)">${esc(m.shortDesc)}</p>` : ''}
+            ${moveDesc(m, true)}
           </div>
           ${tmEntries.length ? `<div class="panel"><div class="panel-head"><h2 class="section-title">${tx('machine')}</h2></div>${tmEntries.map(t => `<div class="ability-item"><span>${t.label} · ${esc(isZh() ? t.moveNameZh : t.moveName)}</span><small>${t.price == null ? tx('tmFree') : '$' + t.price.toLocaleString()}</small></div>`).join('')}</div>` : ''}
         </div>
@@ -771,11 +776,13 @@
       ? `<ul>
           <li>宝可梦、招式、升级学招、TM 兼容、进化、遭遇与地点数据：从 pokeidle.com 前端 bundle 提取。</li>
           <li>中文译名：PokeAPI 的官方简体中文名称（species / moves / abilities / types）。</li>
+          <li>中文招式说明：pokemon-dataset-zh（MIT 许可），整理自神奇宝贝百科。</li>
           <li>游戏本体使用 Pokémon Showdown 的 Gen 9 dex 数据，再叠加作者自己的精简表。</li>
         </ul>`
       : `<ul>
           <li>Species, moves, level-up lists, TM compatibility, evolutions, encounters and locations: extracted from the pokeidle.com front-end bundle.</li>
           <li>Chinese names: official Simplified Chinese names from PokeAPI (species / moves / abilities / types).</li>
+          <li>Chinese move descriptions: pokemon-dataset-zh (MIT), compiled from the 52poke Wiki.</li>
           <li>The game itself uses Pokémon Showdown's Gen 9 dex data plus the author's own trimmed tables.</li>
         </ul>`;
     const limits = zh
