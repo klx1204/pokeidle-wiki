@@ -717,8 +717,8 @@
     const cards = list.map(l => {
       const route = idx.routeById.get(l.id);
       const n = route ? route.encounters.length : 0;
-      return `<a class="loc-card ${l.type}" href="#/location/${l.id}">
-        <div class="mon-no">${esc(l.typeZh)} · ${esc(l.type)}</div>
+      return `<a class="loc-card ${l.kind || l.type}" href="#/location/${l.id}">
+        <div class="mon-no">${esc(l.typeZh)} · ${esc(l.kind || l.type)}</div>
         <div class="loc-name">${esc(isZh() ? l.nameZh : l.name)}${enSub(isZh() ? l.name : l.nameZh)}</div>
         <div class="loc-desc">${esc((isZh() ? l.descriptionZh : l.description) || '')}</div>
         <div class="loc-foot"><span>${n} ${tx('species')}</span><span>${l.connections.length} ${tx('connections')}</span></div>
@@ -736,10 +736,9 @@
     </section>`;
   }
 
-  function viewMap(regionId) {
-    const region = regionById(regionId);
-    state.locRegion = region.id;
-    const locs = DATA.locations.filter(l => l.region === region.id && l.position);
+  const mapLayoutCache = {};
+  function layoutMap(locs, regionId) {
+    if (mapLayoutCache[regionId]) return mapLayoutCache[regionId];
     const xs = locs.map(l => l.position.x);
     const ys = locs.map(l => l.position.y);
     const minX = Math.min(...xs), maxX = Math.max(...xs);
@@ -747,7 +746,103 @@
     const PAD = 8;
     const nx = (x) => PAD + (x - minX) / (maxX - minX || 1) * (100 - PAD * 2);
     const ny = (y) => PAD + (y - minY) / (maxY - minY || 1) * (100 - PAD * 2);
-    const pos = new Map(locs.map(l => [l.id, { x: nx(l.position.x), y: ny(l.position.y) }]));
+    const base = new Map(locs.map(l => [l.id, { x: nx(l.position.x), y: ny(l.position.y) }]));
+    if (regionId === 'kanto' || locs.length < 4) {
+      const res = { pos: base, ratio: (maxX - minX) / (maxY - minY || 1) };
+      mapLayoutCache[regionId] = res;
+      return res;
+    }
+    const nodes = locs.map(l => {
+      const p = base.get(l.id);
+      return { id: l.id, x: p.x, y: p.y, ox: p.x, oy: p.y, vx: 0, vy: 0 };
+    });
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const links = [];
+    const seen = new Set();
+    for (const l of locs) {
+      for (const c of l.connections) {
+        if (!byId.has(c)) continue;
+        const key = [l.id, c].sort().join('|');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        links.push([byId.get(l.id), byId.get(c)]);
+      }
+    }
+    const k = Math.sqrt(100 * 100 / nodes.length) * 1.15;
+    let temp = 14;
+    for (let iter = 0; iter < 300; iter++) {
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+          const f = (k * k) / d;
+          const fx = dx / d * f, fy = dy / d * f;
+          a.vx += fx; a.vy += fy;
+          b.vx -= fx; b.vy -= fy;
+        }
+      }
+      for (const [a, b] of links) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+        const f = (d * d) / k * 0.5;
+        const fx = dx / d * f, fy = dy / d * f;
+        a.vx += fx; a.vy += fy;
+        b.vx -= fx; b.vy -= fy;
+      }
+      for (const n of nodes) {
+        n.vx += (n.ox - n.x) * 0.05;
+        n.vy += (n.oy - n.y) * 0.05;
+        const d = Math.sqrt(n.vx * n.vx + n.vy * n.vy) || 1;
+        const step = Math.min(d, temp);
+        n.x = Math.max(4, Math.min(96, n.x + n.vx / d * step));
+        n.y = Math.max(4, Math.min(96, n.y + n.vy / d * step));
+        n.vx = 0; n.vy = 0;
+      }
+      temp *= 0.984;
+    }
+    const res = { pos: new Map(nodes.map(n => [n.id, { x: n.x, y: n.y }])), ratio: 1.15 };
+    mapLayoutCache[regionId] = res;
+    return res;
+  }
+
+  function placeLabels(locs, pos, ratio) {
+    const W = 900;
+    const H = 900 / (ratio || 1);
+    const placed = [];
+    const dirs = new Map();
+    const items = locs
+      .filter(l => !/^route\d+$/.test(l.id))
+      .sort((a, b) => pos.get(a.id).y - pos.get(b.id).y);
+    for (const l of items) {
+      const p = pos.get(l.id);
+      const name = isZh() ? l.nameZh : l.name;
+      const w = (name.length * 10 + 12) / W * 100;
+      const h = 15 / H * 100;
+      const cands = [
+        ['right', 'down', p.x + 1.2, p.y + 0.8],
+        ['right', 'up', p.x + 1.2, p.y - 0.8 - h],
+        ['left', 'down', p.x - 1.2 - w, p.y + 0.8],
+        ['left', 'up', p.x - 1.2 - w, p.y - 0.8 - h],
+      ];
+      let pick = cands[0];
+      for (const c of cands) {
+        const [, , x, y] = c;
+        if (x < 0 || y < 0 || x + w > 100 || y + h > 100) continue;
+        const hit = placed.some(r => !(x + w < r.x || x > r.x + r.w || y + h < r.y || y > r.y + r.h));
+        if (!hit) { pick = c; break; }
+      }
+      dirs.set(l.id, { side: pick[0], v: pick[1] });
+      placed.push({ x: pick[2], y: pick[3], w, h });
+    }
+    return dirs;
+  }
+
+  function viewMap(regionId) {
+    const region = regionById(regionId);
+    state.locRegion = region.id;
+    const locs = DATA.locations.filter(l => l.region === region.id && l.position);
+    const { pos, ratio } = layoutMap(locs, region.id);
     const seen = new Set();
     const lines = [];
     for (const l of locs) {
@@ -760,27 +855,18 @@
         lines.push(`<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" data-a="${l.id}" data-b="${c}"></line>`);
       }
     }
-    const rows = {};
-    for (const l of locs) {
-      const key = Math.round(l.position.y / 4);
-      (rows[key] || (rows[key] = [])).push(l);
-    }
-    const labelPos = new Map();
-    for (const arr of Object.values(rows)) {
-      arr.sort((a, b) => a.position.x - b.position.x);
-      arr.forEach((l, i) => labelPos.set(l.id, i % 2 ? 'up' : 'down'));
-    }
+    const labelPos = placeLabels(locs, pos, ratio);
     const nodes = locs.map(l => {
       const p = pos.get(l.id);
       const routeNum = /^route(\d+)$/.exec(l.id);
-      const kind = l.type === 'town' ? 'town' : l.type === 'raid' ? 'raid' : routeNum ? 'route' : 'other';
+      const kind = l.kind === 'landmark' ? 'other' : (l.kind || (routeNum ? 'route' : 'other'));
       const label = routeNum ? '' : `<span class="map-label">${esc(isZh() ? l.nameZh : l.name)}${enSub(isZh() ? l.name : l.nameZh)}</span>`;
-      const dot = `<span class="map-dot"></span>`;
-      const side = p.x > 68 ? 'left' : 'right';
-      const vpos = routeNum ? 'down' : (labelPos.get(l.id) || 'down');
+      const dot = `<span class="map-dot">${routeNum ? routeNum[1] : ''}</span>`;
+      const lp = labelPos.get(l.id) || { side: 'right', v: 'down' };
+      const side = routeNum ? 'right' : lp.side;
+      const vpos = routeNum ? 'down' : lp.v;
       return `<a class="map-node ${kind} ${side} label-${vpos}" href="#/location/${l.id}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%" data-id="${l.id}" title="${esc(l.nameZh + ' · ' + l.name)}" aria-label="${esc(l.nameZh + ' ' + l.name)}">${dot}${label}</a>`;
     }).join('');
-    const ratio = (maxX - minX) / (maxY - minY || 1);
     const unlock = regionUnlockText(region);
     return `<section class="view">
       ${pagerHead(isZh() ? `${region.nameZh}地图` : `${region.name} Map`, `${region.name} Map`,
@@ -790,7 +876,7 @@
         viewSwitch('map', region.id))}
       <div class="toolbar">${regionTabs(region.id, 'map')}<span class="count-note">${locs.length} ${tx('result')}</span></div>
       <div class="map-frame">
-        <div class="map-canvas" style="aspect-ratio:${(maxX - minX).toFixed(2)}/${(maxY - minY).toFixed(2)}">
+        <div class="map-canvas" style="aspect-ratio:${ratio.toFixed(2)}/1">
           <svg class="map-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
           ${nodes}
         </div>
@@ -846,7 +932,7 @@
       ${backLink('#/locations/' + l.region, tx('backLocations'))}
       <div class="detail-hero" style="--tc:var(--accent)">
         <div class="hero-main">
-          <div class="eyebrow">${esc(l.typeZh)} · ${esc(l.type)}</div>
+          <div class="eyebrow">${esc(l.typeZh)} · ${esc((l.kind || l.type).toUpperCase())}</div>
           <h1 class="hero-name">${esc(isZh() ? l.nameZh : l.name)}${enSub(isZh() ? l.name : l.nameZh)}</h1>
           <div class="hero-meta"><span class="chip">${esc(isZh() ? regionById(l.region).nameZh : regionById(l.region).name)}<small>${esc(isZh() ? regionById(l.region).name : regionById(l.region).nameZh)}</small></span><span class="chip">${route ? route.encounters.length : 0} ${tx('species')}</span></div>
         </div>
