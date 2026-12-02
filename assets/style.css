@@ -1021,6 +1021,7 @@ button { cursor: pointer; }
   .brand-copy strong { font-size: 16px; }
   .brand-mark { width: 23px; height: 23px; }
   .search-box { flex: none; width: 100%; max-width: none; margin: 0; }
+  .search-results { left: auto; right: 0; width: min(280px, calc(100vw - 26px)); }
   .search-box input { height: 36px; padding-right: 40px; font-size: 16px; }
   .search-kbd { display: none; }
   .main { padding: 18px 13px 28px; }
