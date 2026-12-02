@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto" data-lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>PokeIdle Wiki · 宝可梦图鉴 / Pokédex</title>
+  <meta name="description" content="PokeIdle.com 的非官方中文/英文图鉴：413 只可玩宝可梦、954 个招式、升级学招、TM 兼容与出没地点。">
+  <meta name="theme-color" content="#f6f4ee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23f6f4ee' stroke='%23171512' stroke-width='4'/%3E%3Cpath d='M4 32h56' stroke='%23171512' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23b3402f' stroke='%23171512' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('piw-theme') || 'auto';
+        var d = t === 'auto'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : t;
+        document.documentElement.dataset.theme = d;
+        var l = localStorage.getItem('piw-lang');
+        if (l === 'zh' || l === 'en') document.documentElement.dataset.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主内容 / Skip to content</a>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <a class="brand" href="#/pokedex" aria-label="PokeIdle Wiki 首页">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span class="brand-copy">
+          <strong>PokeIdle</strong>
+          <em>Wiki</em>
+        </span>
+      </a>
+
+      <div class="search-box" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+        <input id="global-search" type="search" autocomplete="off" spellcheck="false"
+               placeholder="搜索宝可梦 / 招式 / 地点  Search…" aria-label="搜索 / Search"
+               aria-controls="search-results" aria-expanded="false">
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn lang-btn" id="lang-toggle" type="button" aria-label="切换语言 / Switch language" title="切换语言 / Switch language">EN</button>
+        <button class="icon-btn theme-btn" id="theme-toggle" type="button" aria-label="切换主题 / Switch theme" title="切换主题 / Switch theme">
+          <span class="theme-icon">◐</span>
+        </button>
+      </div>
+    </header>
+
+    <aside class="sidenav" aria-label="主导航 / Main navigation">
+      <nav class="nav-list">
+        <a class="nav-item" href="#/pokedex" data-nav="pokedex"><span class="nav-ico">◉</span><span class="nav-label">图鉴<small>Pokédex</small></span></a>
+        <a class="nav-item" href="#/moves" data-nav="moves"><span class="nav-ico">✦</span><span class="nav-label">招式<small>Moves</small></span></a>
+        <a class="nav-item" href="#/locations" data-nav="locations"><span class="nav-ico">⌖</span><span class="nav-label">地点<small>Locations</small></span></a>
+        <a class="nav-item" href="#/about" data-nav="about"><span class="nav-ico">i</span><span class="nav-label">关于<small>About</small></span></a>
+      </nav>
+      <div class="side-note" id="side-note">
+        <span class="side-note-k">413</span>
+        <span class="side-note-v">可玩物种<small>playable species</small></span>
+      </div>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <div class="loading" id="loading">
+        <div class="loading-orb" aria-hidden="true"></div>
+        <p>正在载入图鉴数据…<small>Loading Pokédex data…</small></p>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="移动端导航 / Mobile navigation">
+      <a class="tab-item" href="#/pokedex" data-nav="pokedex"><span class="tab-ico">◉</span><span class="tab-label">图鉴<small>Pokédex</small></span></a>
+      <a class="tab-item" href="#/moves" data-nav="moves"><span class="tab-ico">✦</span><span class="tab-label">招式<small>Moves</small></span></a>
+      <a class="tab-item" href="#/locations" data-nav="locations"><span class="tab-ico">⌖</span><span class="tab-label">地点<small>Locations</small></span></a>
+      <a class="tab-item" href="#/about" data-nav="about"><span class="tab-ico">i</span><span class="tab-label">关于<small>About</small></span></a>
+    </nav>
+  </div>
+
+  <noscript>
+    <p style="padding:24px;font-family:sans-serif">这个站点需要 JavaScript 来浏览图鉴数据。<br>This site requires JavaScript to browse the Pokédex data.</p>
+  </noscript>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
