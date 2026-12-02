@@ -21,6 +21,9 @@
 
 :root,
 :root[data-theme="light"] {
+  --map-sea: #cfe2e8;
+  --map-land: #e9e3d1;
+  --map-coast: #c8bda5;
   --bg: #f7f4ec;
   --bg-grid: rgba(20, 18, 15, .035);
   --panel: #fffdf9;
@@ -40,6 +43,9 @@
 }
 
 :root[data-theme="dark"] {
+  --map-sea: #0c1a22;
+  --map-land: #19211b;
+  --map-coast: #304034;
   --bg: #0b0d10;
   --bg-grid: rgba(255, 255, 255, .035);
   --panel: #14171c;
@@ -1160,11 +1166,31 @@ button { cursor: pointer; }
   max-width: 900px;
   margin: 0 auto;
   border-radius: 4px;
-  background-color: color-mix(in srgb, var(--panel-2) 46%, transparent);
-  background-image: radial-gradient(var(--bg-grid) 1px, transparent 1px);
-  background-size: 16px 16px;
   border: 1px solid var(--line);
+  overflow: hidden;
 }
+.map-terrain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map-sea { fill: var(--map-sea); }
+.map-land, .map-island {
+  fill: var(--map-land);
+  stroke: var(--map-coast);
+  stroke-width: .5;
+  stroke-linejoin: round;
+}
+.map-mountain { fill: #c2b596; opacity: .8; }
+.map-lake, .map-water { fill: #a9cfdd; }
+.map-forest { fill: #b8c99a; opacity: .75; }
+.map-desert { fill: #e6d5a8; opacity: .9; }
+[data-theme="dark"] .map-mountain { fill: #39422f; }
+[data-theme="dark"] .map-lake,
+[data-theme="dark"] .map-water { fill: #1b3944; }
+[data-theme="dark"] .map-forest { fill: #233420; opacity: .85; }
+[data-theme="dark"] .map-desert { fill: #3a3424; }
 .map-links {
   position: absolute;
   inset: 0;
