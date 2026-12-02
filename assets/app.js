@@ -343,11 +343,9 @@
     if (state.dexType !== 'all') list = list.filter(s => s.types.includes(state.dexType));
     if (state.dexGen !== 'all') {
       const g = Number(state.dexGen);
-      list = list.filter(s => {
-        if (g === 4) return s.dex >= 387 && s.dex <= 493;
-        if (g === 5) return s.dex >= 494 && s.dex <= 649;
-        return s.dex <= (g === 1 ? 151 : g === 2 ? 251 : 386);
-      });
+      const ranges = { 1: [1, 151], 2: [152, 251], 3: [252, 386], 4: [387, 493], 5: [494, 649] };
+      const range = ranges[g];
+      if (range) list = list.filter(s => s.dex >= range[0] && s.dex <= range[1]);
     }
     if (state.dexSort === 'bst') list.sort((a, b) => b.bst - a.bst);
     else if (state.dexSort === 'name') list.sort((a, b) => (isZh() ? a.nameZh : a.name).localeCompare(isZh() ? b.nameZh : b.name, 'zh'));
