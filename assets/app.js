@@ -20,8 +20,11 @@
       bst: '种族值', total: '总和', abilities: '特性', hiddenAbility: '隐藏特性',
       eggGroups: '蛋组', weight: '体重', growth: '成长速度', expYield: '基础经验',
       baseStats: '种族值', evolutions: '进化链', noEvolution: '不会进化',
-      levelUpMoves: '升级招式', tmMoves: 'TM / HM 兼容', encounters: '出没地点',
+      levelUpMoves: '升级招式', tmMoves: 'TM / HM 兼容',
+      encounterLocations: '出没地点',
+      encounterSpecies: '可遇到的宝可梦',
       noEncounter: '野外不可遇见（传说 / 团体战 / 特殊获取）',
+      noEncounterHere: '这个地点暂无野外遭遇数据',
       level: '等级', moveName: '招式', power: '威力', accuracy: '命中', pp: 'PP',
       category: '分类', priority: '优先度', crit: '会心率', effect: '附加效果',
       effectImplemented: '已实现', effectPlain: '仅伤害 / 无附加效果',
@@ -55,8 +58,11 @@
       bst: 'BST', total: 'Total', abilities: 'Abilities', hiddenAbility: 'Hidden ability',
       eggGroups: 'Egg groups', weight: 'Weight', growth: 'Growth rate', expYield: 'Base EXP',
       baseStats: 'Base stats', evolutions: 'Evolution', noEvolution: 'Does not evolve',
-      levelUpMoves: 'Level-up moves', tmMoves: 'TM / HM compatibility', encounters: 'Wild encounters',
+      levelUpMoves: 'Level-up moves', tmMoves: 'TM / HM compatibility',
+      encounterLocations: 'Where to find',
+      encounterSpecies: 'Wild encounters',
       noEncounter: 'Not available in the wild (legendary / raid / special)',
+      noEncounterHere: 'No wild encounter data for this location',
       level: 'Lv.', moveName: 'Move', power: 'Power', accuracy: 'Acc.', pp: 'PP',
       category: 'Category', priority: 'Priority', crit: 'Crit ratio', effect: 'Effect',
       effectImplemented: 'implemented', effectPlain: 'Damage only / no secondary effect',
@@ -554,7 +560,7 @@
           </div>
 
           <div class="panel">
-            <div class="panel-head"><h2 class="section-title">${tx('encounters')}${enSub('Wild encounters')}</h2><span class="count-note">${s.encounters.length}</span></div>
+            <div class="panel-head"><h2 class="section-title">${tx('encounterLocations')}${enSub('Where to find')}</h2><span class="count-note">${s.encounters.length}</span></div>
             ${s.encounters.length ? `<div class="table-wrap"><table class="data-table enc-table">
               <thead><tr><th>${tx('route')}</th><th>${tx('level')}</th><th class="hide-sm">${tx('weight2')}</th><th>${tx('chance')}</th></tr></thead>
               <tbody>${encRows}</tbody></table></div>` : `<p class="page-sub" style="margin:0">${tx('noEncounter')}</p>`}
@@ -754,10 +760,10 @@
         </div>
         <div class="detail-col">
           <div class="panel flush">
-            <div class="panel-head" style="padding:16px 16px 0;margin-bottom:10px"><h2 class="section-title">${tx('encounters')}${enSub('Wild encounters')}</h2><span class="count-note">${route ? route.encounters.length : 0}</span></div>
+            <div class="panel-head" style="padding:16px 16px 0;margin-bottom:10px"><h2 class="section-title">${tx('encounterSpecies')}${enSub('Wild encounters')}</h2><span class="count-note">${route ? route.encounters.length : 0}</span></div>
             ${rows ? `<div class="table-wrap"><table class="data-table enc-table">
               <thead><tr><th>${tx('species')}</th><th>${tx('type')}</th><th>${tx('level')}</th><th class="hide-sm">${tx('weight2')}</th><th>${tx('chance')}</th></tr></thead>
-              <tbody>${rows}</tbody></table></div>` : `<p class="page-sub" style="padding:0 16px 16px;margin:0">${tx('noEncounter')}</p>`}
+              <tbody>${rows}</tbody></table></div>` : `<p class="page-sub" style="padding:0 16px 16px;margin:0">${tx('noEncounterHere')}</p>`}
           </div>
         </div>
       </div>
